@@ -90,12 +90,27 @@ Ir até a bola é robusto (corrige no caminho); o chute precisa de alinhamento n
 **Conclusão:** robustez ao atraso dobrou o sucesso com visão realista, ao custo de ~16 pontos
 no caso ideal. Hipótese: sem memória, a rede não sabe qual é o atraso do episódio.
 
-### Histórico de ações (`kick_v3_hist`) — em andamento
+### Histórico de ações (`kick_v3_hist`)
 - `action_history=3`: as duas ações anteriores entram no fim da observação (31 valores).
 - `--init-from` agora amplia a primeira camada de modelos menores com pesos zero
   (`widen_inputs`): a rede ampliada dá exatamente a mesma saída da original.
 - Mesmas configurações do v2, a partir do `kick_v1` → a comparação v2 × v3 isola o efeito do
-  histórico. *Resultado: pendente.*
+  histórico.
+
+| Cenário | v2 `best` | v2 `model` (final) | v3 `best` | v3 `model` (final) |
+|---|---|---|---|---|
+| Ideal | 65,5% | 69,5% | 67,5% | **74,0%** |
+| Só atraso 45 ms | 61,0% | 59,0% | 48,0% | 56,0% |
+| Visão realista | 59,5% | 59,0% | 55,5% | 58,5% |
+| Visão + robô realistas | 50,5% | 54,5% | 51,0% | 52,5% |
+
+**Conclusão:** o histórico de 3 ações **não trouxe ganho claro** com visão realista (diferenças
+dentro do ruído de ~±3,5 pontos com 200 episódios); só o caso ideal melhorou um pouco. O
+atraso não parece ser compensável só com as últimas ações nesse formato. Também: o `best.pt`
+é escolhido pela métrica de *treino* (ações amostradas, cenários sorteados) e nem sempre é o
+melhor na avaliação; comparar sempre os dois checkpoints.
+Ideias para depois: empilhar observações passadas (não só ações), rede recorrente (GRU),
+prever o estado atual a partir do atrasado.
 
 ### Chute variável, velocidade variável e dinâmica variável
 - `kick_mode="variable"`: a saída do chute escolhe 1–6,5 m/s. Conferido: pedindo 1,55 /
@@ -129,6 +144,18 @@ no caso ideal. Hipótese: sem memória, a rede não sabe qual é o atraso do epi
 - `ppo.py` passou a usar `--device auto` (GPU quando disponível). O simulador continua na CPU.
 - Lição: dois treinos ao mesmo tempo na CPU, cada um com o torch usando 14 threads, derrubaram
   um deles para 64 passos/s; limitar `OMP_NUM_THREADS` resolveu.
+
+### Ainda não é multiagente
+Todos os treinos até aqui usam **um robô** (`n_blue=1`, sem adversário). A infraestrutura já é
+multiagente (PettingZoo, um agente por robô, observação dos outros robôs, referencial por
+time, PPO com parâmetros compartilhados; testado com 2 azuis e com 2×2), mas falta: tarefa com
+motivo para cooperar, adversário (scriptado → self-play) e crítico centralizado (MAPPO).
+Ordem planejada: goleiro scriptado → 2 atacantes × goleiro → passe → 2×2 self-play.
+
+### Repositório
+Publicado em https://github.com/Thxssio/SSL-MARL (público). Builds, `runs/` e `logs/` ficam
+fora do git; as dependências do simulador (Bullet, Eigen, protobuf, 29 MB) entram porque o
+CMake usa os arquivos locais.
 
 ### Próximos passos
 1. Resultados de v3 (histórico) e v4 (tudo variável); interceptação.
