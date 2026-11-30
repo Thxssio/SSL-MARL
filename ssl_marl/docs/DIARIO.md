@@ -145,6 +145,40 @@ prever o estado atual a partir do atrasado.
 - Lição: dois treinos ao mesmo tempo na CPU, cada um com o torch usando 14 threads, derrubaram
   um deles para 64 passos/s; limitar `OMP_NUM_THREADS` resolveu.
 
+### Teste no simulador "real" (simulator-cli pela rede)
+- `ssl_marl/deploy/bridge.py`: SSL-Vision (UDP 127.0.0.1:10006) → tracker simples
+  (diferença de posições + média móvel) → **o próprio `_observe` do ambiente** (uma cópia
+  "sombra" recebe o estado rastreado, então a observação é idêntica à do treino) → política
+  → `RobotControl` por UDP (10301) a 50 Hz. A cena inicial vem do `_reset_scene` do ambiente,
+  enviada como teleportes (10300). Protobufs gerados sob demanda com `protoc`.
+- Validação da ponte: teleporte e leitura batem (robô pedido (1,0; 2,0; 0,50) → visto
+  (1,000; 2,002; 0,506)); andar para frente sai na direção do robô (0,501 rad para 0,5).
+- Modelo `kick_v3_hist/model.pt`, 30 episódios por cenário (margem ~±9 pontos):
+
+| Onde | Sucesso | Previsão no ambiente rápido |
+|---|---|---|
+| simulator-cli, `--realism None` | 63,3% | entre ideal (74%) e atraso 45 ms (56%) |
+| simulator-cli, `--realism Realistic` | **60,0%** | visão realista: **58,5%** |
+
+**Conclusão:** o modelo de percepção previu bem o desempenho no simulador completo pela rede
+(60% medido × 58,5% previsto). Mesmo sem realismo, a cadeia pela rede tem algum atraso
+(visão assíncrona, laço em tempo real), por isso fica abaixo do caso ideal.
+
+### Interceptação (`intercept_v1`)
+200 episódios por cenário (`model.pt`; `best.pt` deu praticamente igual):
+
+| Cenário | modelo antigo (`smoke16`) | `intercept_v1` |
+|---|---|---|
+| Bola parada | 100% | 97,0% |
+| Bola em movimento fácil (0,5–3 m/s, para no campo) | 98,5% | 95,0% |
+| Difícil (2–5 m/s, pode sair), visão ideal | 13,5% | **22,0%** |
+| Difícil, visão realista | 13,0% | **21,5%** |
+
+**Conclusão:** ganho real na versão difícil (13 → 22%), com pequena perda nas fáceis. O treino
+estabilizou em ~50% (faixa 0,5–4,5 m/s). Falta saber o teto: muitas bolas rápidas saem do
+campo antes de qualquer robô alcançar. Próximo: medir o teto (quantos episódios são
+alcançáveis em teoria) e/ou sortear bolas que passam perto do robô.
+
 ### Ainda não é multiagente
 Todos os treinos até aqui usam **um robô** (`n_blue=1`, sem adversário). A infraestrutura já é
 multiagente (PettingZoo, um agente por robô, observação dos outros robôs, referencial por

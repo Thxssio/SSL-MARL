@@ -63,6 +63,10 @@ python3 -m ssl_marl.training.evaluate runs/kick/best.pt --episodes 200 \
 python3 -m ssl_marl.viz.viewer --task kick_to_goal runs/kick/best.pt \
     --env-kwargs '{"perception":"realistic"}'
 
+# testar no simulador completo, pela rede (SSL-Vision + comandos UDP, como um time real)
+../simulator/build/bin/simulator-cli -g 2023B --realism Realistic --robots-per-team 1 --localhost &
+python3 -m ssl_marl.deploy.bridge runs/kick/best.pt --task kick_to_goal --episodes 30
+
 # curvas de treino
 tensorboard --logdir runs --host 127.0.0.1 --port 6006
 
@@ -142,6 +146,7 @@ ssl_marl/
   training/vec_env.py processos de ambiente (fork, sem torch)
   training/evaluate.py avaliação e GIF
   training/export_onnx.py exporta a política
+  deploy/bridge.py    ponte para o simulator-cli (SSL-Vision → política → UDP)
   viz/viewer.py       viewer ao vivo
   viz/field/          FieldWidget e caras dos robôs, copiados do TAURA (sem ROS)
 tests/test_envs.py
