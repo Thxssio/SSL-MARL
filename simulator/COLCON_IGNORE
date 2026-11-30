@@ -1,0 +1,4 @@
+Standalone CMake project. Build through the top-level Makefile:
+
+  make simulator-build
+  make simulator

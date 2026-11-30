@@ -1,0 +1,25 @@
+# builds do simulador (recriáveis com cmake)
+simulator/build/
+simulator/build-*/
+build/
+
+# resultados de treino (grandes / recriáveis; versionar à parte se precisar)
+ssl_marl/runs/
+ssl_marl/logs/
+*.pt
+*.onnx
+*.gif
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.benchmarks/
+.venv/
+
+# editores / sistema
+.vscode/
+.idea/
+*.swp
+.DS_Store

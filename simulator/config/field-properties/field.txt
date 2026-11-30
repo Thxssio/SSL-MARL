@@ -1,0 +1,5 @@
+fast_deceleration: 3.34
+slow_deceleration: 0.42
+switch_ratio: 0.73
+z_damping: 0.7
+xy_damping: 0.54

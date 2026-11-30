@@ -1,0 +1,11 @@
+syntax = "proto2";
+
+import "protobuf/robot.proto";
+import "protobuf/command.proto";
+package amun;
+
+// for strategy
+message UserInput {
+    repeated robot.RadioCommand radio_command = 1;
+    repeated amun.RobotMoveCommand move_command = 2;
+}
